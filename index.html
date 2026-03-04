@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DISPATCH">
+<meta name="theme-color" content="#F5A623">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>DISPATCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0A0A0A;
+    --surface: #141414;
+    --card: #1E1E1E;
+    --border: #2A2A2A;
+    --accent: #F5A623;
+    --accent2: #FF6B35;
+    --success: #34C759;
+    --danger: #FF3B30;
+    --info: #0A84FF;
+    --warning: #FFD60A;
+    --text: #F5F5F5;
+    --muted: #7A7A7A;
+    --white: #FFFFFF;
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    background:var(--bg); color:var(--text);
+    font-family:'Barlow', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  #app { width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* STATUS BAR */
+  .status-bar {
+    height: calc(var(--safe-top));
+    min-height: 44px;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  /* SCREENS */
+  .screen { display:none; flex:1; flex-direction:column; overflow:hidden; }
+  .screen.active { display:flex; }
+  .screen-body { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:20px; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 14px;
+    flex-shrink: 0;
+  }
+  .header-row { display:flex; justify-content:space-between; align-items:center; }
+  .header-title { font-family:'Barlow Condensed',sans-serif; font-size:26px; font-weight:800; letter-spacing:0.5px; }
+  .header-sub { font-size:13px; color:var(--muted); margin-top:2px; }
+
+  /* NAV BAR */
+  .navbar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bottom);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    padding:10px 0 6px; cursor:pointer; transition:all 0.2s;
+    color:var(--muted); font-size:10px; font-weight:600; gap:4px;
+    letter-spacing:0.3px; text-transform:uppercase;
+    -webkit-user-select:none; user-select:none;
+  }
+  .nav-item.active { color:var(--accent); }
+  .nav-icon { font-size:22px; line-height:1; }
+  .nav-dot {
+    width:5px; height:5px; background:var(--danger); border-radius:50%;
+    position:absolute; top:8px; right:calc(50% - 14px);
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--card); border-radius:16px;
+    border: 1px solid var(--border); padding:18px;
+    margin:0 16px 12px; cursor:pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    -webkit-user-select:none;
+  }
+  .card:active { transform:scale(0.98); border-color:var(--accent); }
+
+  /* BADGES */
+  .badge {
+    display:inline-flex; align-items:center;
+    border-radius:6px; padding:3px 8px;
+    font-size:11px; font-weight:700; letter-spacing:0.5px;
+    text-transform:uppercase; font-family:'Barlow Condensed',sans-serif;
+  }
+  .badge-alta { background:#FF3B3022; color:var(--danger); }
+  .badge-media { background:#FFD60A22; color:var(--warning); }
+  .badge-baja { background:#34C75922; color:var(--success); }
+  .badge-info { background:#0A84FF22; color:var(--info); }
+  .badge-success { background:#34C75922; color:var(--success); }
+  .badge-muted { background:#7A7A7A22; color:var(--muted); }
+
+  /* BUTTONS */
+  .btn {
+    width:100%; padding:16px; border-radius:14px; border:none;
+    font-family:'Barlow Condensed',sans-serif; font-size:18px;
+    font-weight:800; letter-spacing:1px; text-transform:uppercase;
+    cursor:pointer; transition:all 0.15s; -webkit-user-select:none;
+  }
+  .btn:active { transform:scale(0.97); }
+  .btn-primary { background:var(--accent); color:#000; }
+  .btn-outline { background:transparent; color:var(--text); border:1px solid var(--border); }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-success { background:var(--success); color:#000; }
+
+  /* INPUTS */
+  .input-group { margin-bottom:16px; }
+  .input-label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; display:block; }
+  .input-field {
+    width:100%; background:var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:14px 16px; color:var(--text);
+    font-family:'Barlow',sans-serif; font-size:15px; outline:none;
+    -webkit-appearance:none; transition:border-color 0.2s;
+  }
+  .input-field:focus { border-color:var(--accent); }
+
+  /* CHIPS */
+  .chip {
+    display:inline-flex; align-items:center;
+    background:var(--info); background:rgba(10,132,255,0.15);
+    color:var(--info); border-radius:20px; padding:5px 12px;
+    font-size:12px; font-weight:600; margin:3px;
+    font-family:'Barlow',sans-serif;
+  }
+  .chip-accent { background:rgba(245,166,35,0.15); color:var(--accent); }
+
+  /* DIVIDER */
+  .divider { height:1px; background:var(--border); margin:0 16px; }
+
+  /* ALERT */
+  .alert {
+    margin:0 16px 12px; padding:14px 16px; border-radius:14px;
+    display:flex; align-items:flex-start; gap:12px;
+    border:1px solid;
+  }
+  .alert-warning { background:rgba(255,214,10,0.1); border-color:rgba(255,214,10,0.3); }
+  .alert-success { background:rgba(52,199,89,0.1); border-color:rgba(52,199,89,0.3); }
+  .alert-info { background:rgba(10,132,255,0.1); border-color:rgba(10,132,255,0.3); }
+
+  /* STAT BOX */
+  .stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:16px; }
+  .stat-box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 10px; text-align:center; }
+  .stat-val { font-family:'Barlow Condensed',sans-serif; font-size:26px; font-weight:800; color:var(--accent); }
+  .stat-lbl { font-size:10px; color:var(--muted); margin-top:3px; text-transform:uppercase; letter-spacing:0.5px; }
+
+  /* PROFILE AVATAR */
+  .avatar { width:72px; height:72px; background:var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; flex-shrink:0; }
+
+  /* CHAT */
+  .msg { display:flex; flex-direction:column; margin-bottom:16px; }
+  .msg.mine { align-items:flex-end; }
+  .msg.other { align-items:flex-start; }
+  .msg-name { font-size:11px; color:var(--muted); margin-bottom:4px; margin-left:4px; font-weight:600; }
+  .msg-bubble {
+    max-width:78%; padding:12px 16px; font-size:15px; line-height:1.5;
+  }
+  .msg.mine .msg-bubble { background:var(--accent); color:#000; border-radius:20px 20px 4px 20px; font-weight:600; }
+  .msg.other .msg-bubble { background:var(--card); color:var(--text); border-radius:20px 20px 20px 4px; border:1px solid var(--border); }
+  .msg-time { font-size:10px; color:var(--muted); margin-top:4px; margin-left:4px; margin-right:4px; }
+
+  /* ANIMATIONS */
+  @keyframes slideUp { from { transform:translateY(20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+  .slide-up { animation:slideUp 0.35s ease forwards; }
+  .fade-in { animation:fadeIn 0.3s ease forwards; }
+
+  /* DETAIL VIEW */
+  .detail-view { position:fixed; inset:0; background:var(--bg); z-index:50; display:flex; flex-direction:column; transform:translateX(100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); }
+  .detail-view.open { transform:translateX(0); }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:100; display:none; align-items:flex-end; justify-content:center; }
+  .modal-overlay.open { display:flex; animation:fadeIn 0.2s ease; }
+  .modal-sheet { background:var(--surface); border-radius:24px 24px 0 0; padding:28px 24px calc(var(--safe-bottom) + 20px); width:100%; animation:slideUp 0.3s ease; }
+  .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
+
+  /* NOTIFICATION BANNER */
+  .notif-banner {
+    margin:16px 16px 0; padding:14px 16px; border-radius:16px;
+    background:linear-gradient(135deg,rgba(245,166,35,0.15),rgba(255,107,53,0.1));
+    border:1px solid rgba(245,166,35,0.3);
+    display:flex; align-items:center; gap:12px;
+    animation:slideUp 0.4s ease;
+  }
+  .notif-icon { font-size:28px; flex-shrink:0; }
+  .notif-text .title { color:var(--accent); font-weight:700; font-size:14px; }
+  .notif-text .sub { color:var(--muted); font-size:12px; margin-top:2px; }
+
+  /* SPLASH */
+  #splash {
+    position:fixed; inset:0; background:var(--bg); z-index:200;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; transition:opacity 0.5s ease;
+  }
+  .splash-logo { font-family:'Barlow Condensed',sans-serif; font-size:52px; font-weight:900; letter-spacing:4px; color:var(--accent); }
+  .splash-sub { font-size:14px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; }
+  .splash-spinner { width:32px; height:32px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin-top:12px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* INSTALL BANNER */
+  #install-banner {
+    display:none; position:fixed; bottom:calc(70px + var(--safe-bottom)); left:16px; right:16px;
+    background:var(--surface); border:1px solid var(--accent); border-radius:16px;
+    padding:14px 16px; z-index:90; animation:slideUp 0.3s ease;
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  }
+  
+  /* HISTORY ITEM */
+  .hist-item { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  .stars { color:var(--accent); font-size:14px; }
+  .stars .empty { color:var(--border); }
+
+  /* POSTULANT CARD */
+  .postulant-card {
+    background:var(--card); border:2px solid var(--border); border-radius:16px;
+    padding:16px; margin:0 16px 12px; transition:all 0.2s;
+  }
+  .postulant-card.selected { border-color:var(--success); background:rgba(52,199,89,0.08); }
+
+  /* SECTION LABEL */
+  .section-label { padding:16px 20px 8px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; }
+
+  /* PROGRESS BAR */
+  .progress-bar { height:3px; background:var(--border); border-radius:2px; overflow:hidden; margin-top:8px; }
+  .progress-fill { height:100%; background:var(--accent); border-radius:2px; transition:width 0.5s ease; }
+
+  /* BACK BTN */
+  .back-btn {
+    display:flex; align-items:center; gap:8px; padding:16px 20px 8px;
+    color:var(--accent); font-weight:700; font-size:16px; cursor:pointer;
+    -webkit-user-select:none; flex-shrink:0;
+  }
+
+  /* SPEC TOGGLE */
+  .spec-toggle {
+    display:inline-flex; align-items:center; gap:6px;
+    border-radius:20px; padding:8px 14px; margin:4px;
+    font-size:13px; font-weight:600; cursor:pointer;
+    border:1px solid var(--border); background:var(--card);
+    color:var(--muted); transition:all 0.15s;
+    -webkit-user-select:none;
+  }
+  .spec-toggle.on { background:rgba(245,166,35,0.15); color:var(--accent); border-color:var(--accent); }
+
+  /* VERIFIED BADGE */
+  .verified { display:flex; align-items:center; gap:10px; padding:14px 16px; background:var(--card); border-radius:12px; border:1px solid var(--border); margin:0 16px 10px; }
+
+  /* ONLINE INDICATOR */
+  .online-dot { width:8px; height:8px; background:var(--success); border-radius:50%; display:inline-block; animation:pulse 2s ease infinite; margin-right:6px; }
+
+  /* URGENCY LINE */
+  .urgency-line { width:4px; border-radius:2px; align-self:stretch; flex-shrink:0; }
+
+  scrollbar-width:none;
+  ::-webkit-scrollbar { display:none; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div style="font-size:56px">🏗️</div>
+  <div class="splash-logo">DISPATCH</div>
+  <div class="splash-sub">Construcción</div>
+  <div class="splash-spinner"></div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <div>
+      <div style="font-weight:700;font-size:14px;">Instalar DISPATCH</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:2px;">Agregá la app a tu pantalla de inicio</div>
+    </div>
+    <button id="install-btn" class="btn btn-primary" style="width:auto;padding:10px 18px;font-size:14px;">Instalar</button>
+    <button onclick="document.getElementById('install-banner').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;">✕</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="status-bar"></div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN: LOGIN
+  ══════════════════════════════════════════ -->
+  <div class="screen active" id="screen-login" style="justify-content:center;align-items:center;padding:32px 24px;">
+    <div style="text-align:center;margin-bottom:40px;">
+      <div style="font-size:64px;margin-bottom:16px;">🏗️</div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:900;letter-spacing:3px;color:var(--accent);">DISPATCH</div>
+      <div style="color:var(--muted);font-size:13px;letter-spacing:3px;text-transform:uppercase;margin-top:4px;">Construcción</div>
+    </div>
+    <div style="width:100%;max-width:340px;">
+      <div class="input-group">
+        <label class="input-label">Usuario / DNI</label>
+        <input class="input-field" id="login-user" type="text" placeholder="Ej: 32456789" value="32456789">
+      </div>
+      <div class="input-group" style="margin-bottom:24px;">
+        <label class="input-label">Contraseña</label>
+        <input class="input-field" id="login-pass" type="password" placeholder="••••••••" value="1234">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()" style="margin-bottom:12px;">Ingresar</button>
+      <div style="text-align:center;color:var(--muted);font-size:13px;">¿Problemas para ingresar? <span style="color:var(--accent);font-weight:700;">Contactar Admin</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN: JOBS
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-jobs">
+    <div class="header">
+      <div class="header-row">
+        <div>
+          <div style="color:var(--muted);font-size:13px;margin-bottom:2px;">Buenos días,</div>
+          <div class="header-title">Carlos Méndez 👷</div>
+        </div>
+        <div style="position:relative;cursor:pointer;" onclick="showNotifModal()">
+          <div style="font-size:28px;">🔔</div>
+          <div class="nav-dot" style="position:absolute;top:0;right:0;width:10px;height:10px;background:var(--danger);border-radius:50%;border:2px solid var(--surface);"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:2px;">
+        <button class="filter-btn active" onclick="filterJobs('all',this)">Todos</button>
+        <button class="filter-btn" onclick="filterJobs('open',this)">Disponibles</button>
+        <button class="filter-btn" onclick="filterJobs('confirmed',this)">Confirmados</button>
+      </div>
+    </div>
+    <div class="screen-body" id="jobs-list">
+      <!-- Generated by JS -->
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN: CHAT
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-chat" style="background:var(--bg);">
+    <div class="header">
+      <div class="header-row">
+        <div>
+          <div class="header-title">Mensajes</div>
+          <div class="header-sub"><span class="online-dot"></span>Torre A — Electricidad · En línea</div>
+        </div>
+        <div style="font-size:22px;">📞</div>
+      </div>
+    </div>
+    <div class="screen-body" id="chat-messages" style="padding:16px 16px 0;">
+      <!-- Generated by JS -->
+    </div>
+    <div style="padding:12px 16px calc(var(--safe-bottom) + 8px);background:var(--surface);border-top:1px solid var(--border);display:flex;gap:10px;flex-shrink:0;">
+      <input class="input-field" id="chat-input" placeholder="Escribir mensaje..." style="flex:1;padding:12px 16px;" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()" style="background:var(--accent);border:none;border-radius:14px;padding:12px 18px;font-size:20px;cursor:pointer;">➤</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN: HISTORY
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-history">
+    <div class="header">
+      <div class="header-title">Historial</div>
+    </div>
+    <div class="screen-body">
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-val">23</div><div class="stat-lbl">Trabajos</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--warning);">4.8★</div><div class="stat-lbl">Rating</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--success);">340</div><div class="stat-lbl">Horas</div></div>
+      </div>
+      <div class="section-label">Trabajos Realizados</div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN: PROFILE
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-profile">
+    <div class="header">
+      <div class="header-title">Mi Perfil</div>
+    </div>
+    <div class="screen-body">
+      <div style="padding:20px 20px 0;display:flex;gap:16px;align-items:center;">
+        <div class="avatar">👷</div>
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;">Carlos Méndez</div>
+          <div style="color:var(--muted);font-size:13px;margin-top:2px;">DNI: 32.456.789</div>
+          <div style="margin-top:8px;"><span class="badge badge-success">✓ Usuario Aprobado</span></div>
+        </div>
+      </div>
+
+      <div style="padding:16px 20px 0;">
+        <div style="display:flex;gap:10px;background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--border);">
+          <div style="flex:1;text-align:center;border-right:1px solid var(--border);">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;color:var(--accent);">23</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Trabajos</div>
+          </div>
+          <div style="flex:1;text-align:center;border-right:1px solid var(--border);">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;color:var(--warning);">4.8</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Rating</div>
+          </div>
+          <div style="flex:1;text-align:center;">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;color:var(--success);">3</div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Años</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">Mis Especialidades</div>
+      <div style="padding:0 12px 16px;" id="spec-toggles"></div>
+
+      <div class="section-label">Documentación</div>
+      <div class="verified"><span style="font-size:22px;">🪪</span><div><div style="font-weight:700;font-size:14px;">DNI</div><div style="color:var(--muted);font-size:12px;">Verificado</div></div><span style="color:var(--success);font-size:20px;margin-left:auto;">✓</span></div>
+      <div class="verified"><span style="font-size:22px;">📄</span><div><div style="font-weight:700;font-size:14px;">Seguro de Vida</div><div style="color:var(--muted);font-size:12px;">Verificado</div></div><span style="color:var(--success);font-size:20px;margin-left:auto;">✓</span></div>
+      <div class="verified"><span style="font-size:22px;">🦺</span><div><div style="font-weight:700;font-size:14px;">Cert. Seguridad en Obra</div><div style="color:var(--muted);font-size:12px;">Vence Dic 2025</div></div><span style="color:var(--warning);font-size:20px;margin-left:auto;">⚠</span></div>
+
+      <div style="padding:16px 16px 0;">
+        <button class="btn btn-outline" style="color:var(--danger);border-color:rgba(255,59,48,0.3);" onclick="logout()">Cerrar Sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <div class="navbar" id="navbar">
+    <div class="nav-item active" onclick="goTo('jobs')" id="nav-jobs">
+      <div class="nav-icon">🔨</div>
+      <span>Trabajos</span>
+    </div>
+    <div class="nav-item" onclick="goTo('chat')" id="nav-chat" style="position:relative;">
+      <div class="nav-icon">💬</div>
+      <div class="nav-dot"></div>
+      <span>Chat</span>
+    </div>
+    <div class="nav-item" onclick="goTo('history')" id="nav-history">
+      <div class="nav-icon">📋</div>
+      <span>Historial</span>
+    </div>
+    <div class="nav-item" onclick="goTo('profile')" id="nav-profile">
+      <div class="nav-icon">👤</div>
+      <span>Perfil</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     DETAIL VIEW (Job Detail)
+══════════════════════════════════════════ -->
+<div class="detail-view" id="job-detail-view">
+  <div class="status-bar"></div>
+  <div class="back-btn" onclick="closeDetail()">‹ <span style="font-size:16px;">Volver</span></div>
+  <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px;" id="job-detail-content"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════ -->
+
+<!-- Notif Modal -->
+<div class="modal-overlay" id="notif-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">Notificaciones</div>
+    <div style="background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.3);border-radius:14px;padding:16px;margin-bottom:10px;">
+      <div style="font-weight:700;font-size:14px;color:var(--accent);">⚡ Nuevo trabajo disponible</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px;">Instalación Eléctrica — Torre A · Urgente</div>
+      <div style="color:var(--muted);font-size:11px;margin-top:6px;">Hace 5 minutos</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <div style="font-weight:700;font-size:14px;">✅ Fuiste seleccionado</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px;">Plomería Residencial — Palermo</div>
+      <div style="color:var(--muted);font-size:11px;margin-top:6px;">Hace 2 horas</div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-sheet" id="confirm-modal-content"></div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal-overlay" id="success-modal">
+  <div class="modal-sheet" style="text-align:center;">
+    <div style="font-size:56px;margin-bottom:12px;">🎉</div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;color:var(--success);">¡Postulación Enviada!</div>
+    <div style="color:var(--muted);font-size:15px;margin-top:8px;line-height:1.5;">Te notificaremos cuando el coordinador revise tu postulación y tome una decisión.</div>
+    <button class="btn btn-success" style="margin-top:24px;" onclick="document.getElementById('success-modal').classList.remove('open');closeDetail();">Entendido</button>
+  </div>
+</div>
+
+<style>
+.filter-btn {
+  background:var(--card); color:var(--muted); border:1px solid var(--border);
+  border-radius:20px; padding:7px 16px; font-size:13px; font-weight:600;
+  cursor:pointer; white-space:nowrap; font-family:'Barlow',sans-serif;
+  transition:all 0.15s; flex-shrink:0;
+}
+.filter-btn.active { background:var(--accent); color:#000; border-color:var(--accent); }
+</style>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const JOBS = [
+  {
+    id:1, title:"Instalación Eléctrica — Torre A",
+    location:"Av. Libertador 1250, CABA",
+    date:"Lun 10 Mar — Vie 14 Mar",
+    specialties:["Electricidad","Soldadura"], urgency:"alta",
+    status:"open", budget:"$85.000", duration:"5 días",
+    description:"Se requiere instalación de tableros eléctricos en pisos 3 al 7. Trabajo en altura. Incluye cableado estructurado y puesta a tierra. Se provee EPP completo.",
+    postulants:4, slots:2
+  },
+  {
+    id:2, title:"Encofrado y Hormigonado",
+    location:"Parque Industrial Zona Norte",
+    date:"Mié 12 Mar — Vie 21 Mar",
+    specialties:["Albañilería","Carpintería"], urgency:"media",
+    status:"open", budget:"$120.000", duration:"10 días",
+    description:"Encofrado de losas y columnas para estructura de planta baja. Material provisto por la empresa. Incluye almuerzo en obra.",
+    postulants:7, slots:4
+  },
+  {
+    id:3, title:"Plomería Residencial",
+    location:"Barrio Palermo, CABA",
+    date:"Jue 13 Mar",
+    specialties:["Plomería"], urgency:"baja",
+    status:"confirmed", budget:"$35.000", duration:"1 día",
+    description:"Instalación de sanitarios en 3 baños. Planos disponibles. Materiales a cargo del propietario.",
+    postulants:2, slots:1
+  },
+  {
+    id:4, title:"Pintura Exterior — Edificio Residencial",
+    location:"San Telmo, CABA",
+    date:"Lun 17 Mar — Mié 19 Mar",
+    specialties:["Pintura"], urgency:"media",
+    status:"open", budget:"$55.000", duration:"3 días",
+    description:"Pintura de fachada completa en edificio de 6 pisos. Se requiere experiencia en trabajo en altura y manejo de andamios.",
+    postulants:3, slots:2
+  }
+];
+
+const HISTORY = [
+  {title:"Pintura Fachada — Edificio Sol", date:"Feb 2025", rating:5, pay:"$48.000"},
+  {title:"Reparación Cubierta Industrial", date:"Ene 2025", rating:4, pay:"$32.000"},
+  {title:"Instalación Eléctrica Galpón", date:"Dic 2024", rating:5, pay:"$75.000"},
+  {title:"Encofrado Torre Norte", date:"Nov 2024", rating:5, pay:"$90.000"},
+  {title:"Plomería Oficinas Centro", date:"Oct 2024", rating:4, pay:"$28.000"},
+];
+
+const MESSAGES = [
+  {from:"Coordinador Pablo", text:"Confirmado para el lunes a las 7am en obra 🔨", time:"10:30", mine:false},
+  {from:"Yo", text:"Perfecto, estaré puntual", time:"10:32", mine:true},
+  {from:"Coordinador Pablo", text:"Llevar EPP completo y DNI para ingreso al predio", time:"10:33", mine:false},
+  {from:"Coordinador Pablo", text:"El punto de encuentro es el portón B", time:"10:34", mine:false},
+  {from:"Yo", text:"Entendido. ¿Hay estacionamiento en la obra?", time:"10:35", mine:true},
+  {from:"Coordinador Pablo", text:"Sí, hay playa de estacionamiento interna gratuita 👍", time:"10:36", mine:false},
+];
+
+const SPECS = ["Albañilería","Electricidad","Plomería","Carpintería","Pintura","Soldadura","Topografía"];
+let mySpecs = ["Electricidad","Soldadura"];
+let currentFilter = 'all';
+let msgs = [...MESSAGES];
+let loggedIn = false;
+
+// ── LOGIN ──────────────────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('login-user').value;
+  const p = document.getElementById('login-pass').value;
+  if (!u || !p) { shakeInput(); return; }
+  
+  const btn = event.target;
+  btn.textContent = 'Ingresando...';
+  btn.disabled = true;
+  
+  setTimeout(() => {
+    loggedIn = true;
+    document.getElementById('screen-login').classList.remove('active');
+    document.getElementById('navbar').style.display = 'flex';
+    showScreen('jobs');
+    renderJobs();
+    renderHistory();
+    renderSpecs();
+    renderChat();
+    checkPWAInstall();
+    
+    // Simulate incoming notification after 3s
+    setTimeout(showFakeNotif, 3000);
+  }, 1200);
+}
+
+function shakeInput() {
+  const inp = document.getElementById('login-user');
+  inp.style.animation = 'shake 0.3s ease';
+  inp.style.borderColor = 'var(--danger)';
+  setTimeout(() => { inp.style.animation = ''; inp.style.borderColor = ''; }, 400);
+}
+
+function logout() {
+  loggedIn = false;
+  document.getElementById('navbar').style.display = 'none';
+  showScreen('login');
+}
+
+// ── SCREENS ──────────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const ni = document.getElementById('nav-' + name);
+  if (ni) ni.classList.add('active');
+}
+
+function goTo(name) {
+  showScreen(name);
+  if (name === 'chat') {
+    // Remove chat notification dot
+    const navChat = document.getElementById('nav-chat');
+    const dot = navChat.querySelector('.nav-dot');
+    if (dot) dot.style.display = 'none';
+    setTimeout(() => {
+      const cm = document.getElementById('chat-messages');
+      cm.scrollTop = cm.scrollHeight;
+    }, 100);
+  }
+}
+
+// ── JOBS ─────────────────────────────────────────────────────
+function renderJobs() {
+  const container = document.getElementById('jobs-list');
+  const filtered = currentFilter === 'all' ? JOBS
+    : currentFilter === 'open' ? JOBS.filter(j => j.status === 'open')
+    : JOBS.filter(j => j.status === 'confirmed');
+
+  let html = '';
+
+  // Notification banner
+  if (currentFilter === 'all') {
+    html += `
+    <div class="notif-banner" onclick="openJobDetail(1)">
+      <div class="notif-icon">⚡</div>
+      <div class="notif-text">
+        <div class="title">Nuevo trabajo · Urgente</div>
+        <div class="sub">Instalación Eléctrica — Torre A · Hace 5 min</div>
+      </div>
+      <div style="color:var(--accent);font-size:20px;margin-left:auto;">›</div>
+    </div>`;
+  }
+
+  filtered.forEach((job, i) => {
+    const urgColors = {alta:'var(--danger)',media:'var(--warning)',baja:'var(--success)'};
+    const specs = job.specialties.map(s => `<span class="chip">${s}</span>`).join('');
+    const statusHtml = job.status === 'confirmed'
+      ? `<span style="color:var(--success);font-weight:700;font-size:13px;">✓ Confirmado</span>`
+      : `<span style="color:var(--muted);font-size:13px;">${job.postulants} postulantes</span>`;
+
+    html += `
+    <div class="card slide-up" style="animation-delay:${i*0.06}s;display:flex;gap:14px;" onclick="openJobDetail(${job.id})">
+      <div class="urgency-line" style="background:${urgColors[job.urgency]};"></div>
+      <div style="flex:1;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+          <div style="font-weight:700;font-size:16px;line-height:1.3;flex:1;padding-right:8px;">${job.title}</div>
+          <span class="badge badge-${job.urgency}">${job.urgency}</span>
+        </div>
+        <div style="color:var(--muted);font-size:13px;margin-bottom:4px;">📍 ${job.location}</div>
+        <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">📅 ${job.date}</div>
+        <div style="margin-bottom:12px;">${specs}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--accent);">${job.budget}</div>
+          ${statusHtml}
+        </div>
+      </div>
+    </div>`;
+  });
+
+  if (filtered.length === 0) {
+    html += `<div style="text-align:center;padding:60px 20px;color:var(--muted);">
+      <div style="font-size:48px;margin-bottom:12px;">🔍</div>
+      <div style="font-size:16px;">Sin trabajos en esta categoría</div>
+    </div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function filterJobs(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderJobs();
+}
+
+// ── JOB DETAIL ────────────────────────────────────────────────
+function openJobDetail(id) {
+  const job = JOBS.find(j => j.id === id);
+  if (!job) return;
+  
+  const urgColors = {alta:'var(--danger)',media:'var(--warning)',baja:'var(--success)'};
+  const specs = job.specialties.map(s => `<span class="chip">${s}</span>`).join('');
+  const isConfirmed = job.status === 'confirmed';
+  
+  const actionHtml = isConfirmed
+    ? `<div style="background:rgba(52,199,89,0.15);border:1px solid rgba(52,199,89,0.3);border-radius:16px;padding:18px;text-align:center;">
+        <div style="color:var(--success);font-size:18px;font-weight:800;">✓ Ya estás confirmado</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:6px;">El coordinador te enviará más detalles pronto</div>
+       </div>`
+    : `<button class="btn btn-primary" onclick="showConfirmModal(${job.id})" style="margin-bottom:10px;">🙋 Confirmar Disponibilidad</button>
+       <button class="btn btn-outline" onclick="closeDetail()">No me interesa</button>`;
+
+  document.getElementById('job-detail-content').innerHTML = `
+    <div style="padding:0 0 20px;">
+      <div style="padding:20px 20px 16px;background:linear-gradient(180deg,rgba(245,166,35,0.12) 0%,transparent 100%);border-bottom:1px solid var(--border);">
+        <span class="badge badge-${job.urgency}" style="margin-bottom:10px;">Urgencia ${job.urgency}</span>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;line-height:1.2;margin-top:8px;">${job.title}</div>
+        <div style="color:var(--muted);font-size:14px;margin-top:8px;">📍 ${job.location}</div>
+        <div style="color:var(--muted);font-size:14px;margin-top:4px;">📅 ${job.date}</div>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px;">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;margin-bottom:4px;">💰</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--accent);">${job.budget}</div>
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;">Presupuesto</div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;margin-bottom:4px;">⏱️</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;">${job.duration}</div>
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;">Duración</div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;margin-bottom:4px;">👥</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;">${job.postulants}</div>
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;">Postulantes</div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;margin-bottom:4px;">🎯</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;">${job.slots}</div>
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;">Vacantes</div>
+        </div>
+      </div>
+      
+      <div style="padding:0 16px 16px;">
+        <div class="section-label" style="padding:0 0 8px;">Especialidades Requeridas</div>
+        <div>${specs}</div>
+      </div>
+      
+      <div style="padding:0 16px 20px;">
+        <div class="section-label" style="padding:0 0 8px;">Descripción del Trabajo</div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;color:var(--text);font-size:15px;line-height:1.7;">${job.description}</div>
+      </div>
+      
+      <div style="padding:0 16px;">${actionHtml}</div>
+    </div>
+  `;
+  
+  document.getElementById('job-detail-view').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('job-detail-view').classList.remove('open');
+}
+
+function showConfirmModal(jobId) {
+  const job = JOBS.find(j => j.id === jobId);
+  document.getElementById('confirm-modal-content').innerHTML = `
+    <div class="modal-handle"></div>
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:40px;margin-bottom:12px;">🙋</div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;">Confirmar Disponibilidad</div>
+      <div style="color:var(--muted);font-size:14px;margin-top:8px;line-height:1.5;">Vas a postularte para:<br><strong style="color:var(--text);">${job.title}</strong></div>
+    </div>
+    <div style="background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border);margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:var(--muted);">Fecha</span><span style="font-weight:600;">${job.date}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:var(--muted);">Presupuesto</span><span style="font-weight:700;color:var(--accent);">${job.budget}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Duración</span><span style="font-weight:600;">${job.duration}</span></div>
+    </div>
+    <button class="btn btn-primary" onclick="confirmPostulation(${jobId})" style="margin-bottom:10px;">✓ Sí, confirmo disponibilidad</button>
+    <button class="btn btn-outline" onclick="document.getElementById('confirm-modal').classList.remove('open')">Cancelar</button>
+  `;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+function confirmPostulation(jobId) {
+  document.getElementById('confirm-modal').classList.remove('open');
+  const job = JOBS.find(j => j.id === jobId);
+  if (job) { job.postulants++; }
+  setTimeout(() => {
+    document.getElementById('success-modal').classList.add('open');
+  }, 300);
+}
+
+// ── CHAT ──────────────────────────────────────────────────────
+function renderChat() {
+  const container = document.getElementById('chat-messages');
+  let html = `<div style="text-align:center;color:var(--muted);font-size:12px;background:var(--card);border-radius:20px;padding:5px 14px;width:fit-content;margin:0 auto 16px;">Hoy</div>`;
+  msgs.forEach(m => {
+    html += `
+    <div class="msg ${m.mine ? 'mine' : 'other'}">
+      ${!m.mine ? `<div class="msg-name">${m.from}</div>` : ''}
+      <div class="msg-bubble">${m.text}</div>
+      <div class="msg-time">${m.time}</div>
+    </div>`;
+  });
+  container.innerHTML = html;
+  container.scrollTop = container.scrollHeight;
+}
+
+function sendMsg() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  
+  const now = new Date();
+  msgs.push({ from:'Yo', text, time:`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`, mine:true });
+  inp.value = '';
+  renderChat();
+  
+  // Auto-reply after 1.5s
+  setTimeout(() => {
+    const replies = [
+      "Perfecto, gracias por avisar 👍",
+      "Entendido, te confirmo en breve.",
+      "Ok, coordino con el resto del equipo.",
+      "Bien. Cualquier consulta avisá. 🔨"
+    ];
+    msgs.push({ from:'Coordinador Pablo', text:replies[Math.floor(Math.random()*replies.length)], time:`${now.getHours()}:${String(now.getMinutes()+1).padStart(2,'0')}`, mine:false });
+    renderChat();
+  }, 1500);
+}
+
+// ── HISTORY ───────────────────────────────────────────────────
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  container.innerHTML = HISTORY.map(h => `
+    <div class="hist-item">
+      <div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${h.title}</div>
+        <div style="color:var(--muted);font-size:12px;">📅 ${h.date}</div>
+        <div class="stars" style="margin-top:6px;">
+          ${'★'.repeat(h.rating)}<span class="empty">${'★'.repeat(5-h.rating)}</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:var(--accent);">${h.pay}</div>
+        <span class="badge badge-success" style="margin-top:6px;">completado</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── PROFILE / SPECS ───────────────────────────────────────────
+function renderSpecs() {
+  const container = document.getElementById('spec-toggles');
+  container.innerHTML = SPECS.map(s => `
+    <button class="spec-toggle ${mySpecs.includes(s)?'on':''}" onclick="toggleSpec('${s}',this)">
+      ${mySpecs.includes(s)?'✓ ':''}${s}
+    </button>
+  `).join('');
+}
+
+function toggleSpec(s, btn) {
+  if (mySpecs.includes(s)) {
+    mySpecs = mySpecs.filter(x => x !== s);
+    btn.className = 'spec-toggle';
+    btn.textContent = s;
+  } else {
+    mySpecs.push(s);
+    btn.className = 'spec-toggle on';
+    btn.textContent = '✓ ' + s;
+  }
+}
+
+// ── MODALS ────────────────────────────────────────────────────
+function showNotifModal() {
+  document.getElementById('notif-modal').classList.add('open');
+}
+
+// ── FAKE NOTIFICATION ─────────────────────────────────────────
+function showFakeNotif() {
+  if (!loggedIn) return;
+  const banner = document.createElement('div');
+  banner.style.cssText = `position:fixed;top:calc(var(--safe-top) + 8px);left:16px;right:16px;
+    background:var(--surface);border:1px solid var(--accent);border-radius:18px;
+    padding:14px 16px;z-index:150;box-shadow:0 8px 32px rgba(0,0,0,0.6);
+    display:flex;align-items:center;gap:12px;
+    animation:slideDown 0.4s ease;`;
+  banner.innerHTML = `
+    <div style="font-size:28px;">🔔</div>
+    <div style="flex:1;">
+      <div style="font-weight:800;font-size:14px;color:var(--accent);">DISPATCH</div>
+      <div style="font-size:13px;margin-top:2px;">Nuevo trabajo disponible: Electricidad Torre A</div>
+    </div>
+    <div style="color:var(--muted);font-size:20px;cursor:pointer;" onclick="this.parentNode.remove()">✕</div>`;
+  
+  const style = document.createElement('style');
+  style.textContent = '@keyframes slideDown{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}';
+  document.head.appendChild(style);
+  document.body.appendChild(banner);
+  setTimeout(() => banner.remove(), 5000);
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (loggedIn) showInstallBanner();
+});
+
+function checkPWAInstall() {
+  if (deferredPrompt) showInstallBanner();
+}
+
+function showInstallBanner() {
+  document.getElementById('install-banner').style.display = 'block';
+}
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const result = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// ── SERVICE WORKER ────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Hide splash
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.style.opacity = '0';
+    setTimeout(() => splash.remove(), 500);
+  }, 1800);
+  
+  // Hide navbar initially (only show after login)
+  document.getElementById('navbar').style.display = 'none';
+});
+</script>
+</body>
+</html>
